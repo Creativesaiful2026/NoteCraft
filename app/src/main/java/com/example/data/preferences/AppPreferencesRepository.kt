@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.github.GitHubReleaseRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -33,7 +34,8 @@ class AppPreferencesRepository(private val context: Context) {
     }
 
     val githubRepoSlug: Flow<String> = context.dataStore.data.map { prefs ->
-        prefs[githubRepoKey] ?: ""
+        prefs[githubRepoKey]?.takeIf { it.isNotBlank() }
+            ?: GitHubReleaseRepository.DEFAULT_REPO_SLUG
     }
 
     val themePreference: Flow<ThemePreference> = context.dataStore.data.map { prefs ->

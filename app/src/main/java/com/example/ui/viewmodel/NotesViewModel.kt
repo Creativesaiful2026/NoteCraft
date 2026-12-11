@@ -3,6 +3,9 @@ package com.example.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
+import com.example.data.github.GitHubReleaseDto
+import com.example.data.github.GitHubReleaseRepository
 import com.example.data.model.Note
 import com.example.data.preferences.AppPreferencesRepository
 import com.example.data.preferences.ThemePreference
@@ -18,6 +21,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -46,13 +50,30 @@ class NotesViewModel(
     private val repository: NotesRepository,
     private val prefsRepository: AppPreferencesRepository,
     private val currentUserId: String,
+    private val gitHubRepository: GitHubReleaseRepository = GitHubReleaseRepository(),
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
     private val _activeTab = MutableStateFlow(NotesFilterTab.ALL)
     private val _selectedTag = MutableStateFlow<String?>(null)
+    private val _availableUpdate = MutableStateFlow<GitHubReleaseDto?>(null)
+    val availableUpdate: StateFlow<GitHubReleaseDto?> = _availableUpdate.asStateFlow()
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val snackbarMessages = _snackbarMessages.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            val slug = prefsRepository.githubRepoSlug.first()
+            _availableUpdate.value = gitHubRepository.fetchLatestAvailableUpdate(
+                repoSlug = slug,
+                currentVersionName = BuildConfig.VERSION_NAME,
+            )
+        }
+    }
+
+    fun dismissUpdateBanner() {
+        _availableUpdate.value = null
+    }
 
     val isGridLayout: StateFlow<Boolean> = prefsRepository.isGridLayout.stateIn(
         scope = viewModelScope,

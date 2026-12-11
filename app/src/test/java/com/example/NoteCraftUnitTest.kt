@@ -13,12 +13,12 @@ class NoteCraftUnitTest {
     @Test
     fun normalizeSlug_handlesOwnerRepoAndGithubUrl() {
         assertEquals(
-            "octocat" to "notecraft",
-            GitHubReleaseRepository.normalizeSlug("octocat/notecraft")
+            "Creativesaiful2026" to "NoteCraft",
+            GitHubReleaseRepository.normalizeSlug(GitHubReleaseRepository.DEFAULT_REPO_SLUG)
         )
         assertEquals(
-            "octocat" to "notecraft",
-            GitHubReleaseRepository.normalizeSlug("https://github.com/octocat/notecraft.git")
+            "Creativesaiful2026" to "NoteCraft",
+            GitHubReleaseRepository.normalizeSlug("https://github.com/Creativesaiful2026/NoteCraft")
         )
         assertNull(GitHubReleaseRepository.normalizeSlug("invalid-slug"))
     }

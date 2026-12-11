@@ -30,7 +30,7 @@ class ReleasesViewModel(
     val savedRepoSlug: StateFlow<String> = prefsRepository.githubRepoSlug.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000L),
-        initialValue = "",
+        initialValue = GitHubReleaseRepository.DEFAULT_REPO_SLUG,
     )
 
     private val _releasesState = MutableStateFlow<UiState<ReleasesUiModel>?>(null)
@@ -49,7 +49,7 @@ class ReleasesViewModel(
         val normalized = GitHubReleaseRepository.normalizeSlug(slugInput)
         if (normalized == null) {
             _releasesState.value = UiState.Error(
-                "Enter a valid GitHub repository like username/notecraft"
+                "Enter a valid GitHub repository like Creativesaiful2026/NoteCraft"
             )
             return
         }
@@ -69,10 +69,10 @@ class ReleasesViewModel(
         }
     }
 
-    fun clearRepo() {
+    fun resetToDefaultRepo() {
         viewModelScope.launch {
-            prefsRepository.setGithubRepoSlug("")
-            _releasesState.value = null
+            prefsRepository.setGithubRepoSlug(GitHubReleaseRepository.DEFAULT_REPO_SLUG)
+            fetchReleases(GitHubReleaseRepository.DEFAULT_REPO_SLUG)
         }
     }
 

@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.github.GitHubReleaseDto
+import com.example.data.github.GitHubReleaseRepository
 import com.example.ui.components.MarkdownPreview
 import com.example.ui.state.UiState
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -151,9 +152,9 @@ fun ReleasesScreen(
                         savedSlug = savedSlug,
                         onSlugChange = { slugInput = it },
                         onFetchClick = { viewModel.saveAndFetchReleases(slugInput) },
-                        onDisconnectClick = {
-                            slugInput = ""
-                            viewModel.clearRepo()
+                        onResetDefaultClick = {
+                            slugInput = GitHubReleaseRepository.DEFAULT_REPO_SLUG
+                            viewModel.resetToDefaultRepo()
                         },
                     )
                 }
@@ -313,7 +314,7 @@ private fun GitHubRepoConfigCard(
     savedSlug: String,
     onSlugChange: (String) -> Unit,
     onFetchClick: () -> Unit,
-    onDisconnectClick: () -> Unit,
+    onResetDefaultClick: () -> Unit,
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -330,7 +331,7 @@ private fun GitHubRepoConfigCard(
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = "Connect your public GitHub repository to check published versions, read changelogs, and download release APKs.",
+                text = "Connected to your GitHub repository to check published versions, read changelogs, and download release APKs.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -338,7 +339,7 @@ private fun GitHubRepoConfigCard(
                 value = slugInput,
                 onValueChange = onSlugChange,
                 label = { Text("Repository (owner/repo)") },
-                placeholder = { Text("e.g. username/notecraft") },
+                placeholder = { Text(GitHubReleaseRepository.DEFAULT_REPO_SLUG) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -360,12 +361,12 @@ private fun GitHubRepoConfigCard(
                 ) {
                     Text("Check Releases")
                 }
-                if (savedSlug.isNotBlank()) {
+                if (savedSlug != GitHubReleaseRepository.DEFAULT_REPO_SLUG) {
                     TextButton(
-                        onClick = onDisconnectClick,
+                        onClick = onResetDefaultClick,
                         modifier = Modifier.height(48.dp),
                     ) {
-                        Text("Clear")
+                        Text("Reset")
                     }
                 }
             }

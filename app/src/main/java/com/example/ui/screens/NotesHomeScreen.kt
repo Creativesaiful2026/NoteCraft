@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -40,6 +42,7 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,6 +89,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.R
 import com.example.auth.signOut
+import com.example.data.github.GitHubReleaseDto
 import com.example.data.model.Note
 import com.example.data.preferences.ThemePreference
 import com.example.ui.components.NoteCard
@@ -104,8 +108,10 @@ fun NotesHomeScreen(
     onOpenNote: (String) -> Unit,
     onOpenReleases: () -> Unit,
 ) {
+    val context = LocalContext.current
     val state by viewModel.workspaceState.collectAsStateWithLifecycle()
     val themePref by viewModel.themePreference.collectAsStateWithLifecycle()
+    val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showAccountSheet by remember { mutableStateOf(false) }
 
@@ -146,6 +152,7 @@ fun NotesHomeScreen(
         ) {
             WorkspaceHeader(
                 isGridLayout = state.isGridLayout,
+                hasUpdateAvailable = availableUpdate != null,
                 onToggleLayout = viewModel::toggleLayoutMode,
                 onOpenReleases = onOpenReleases,
                 onOpenAccount = { showAccountSheet = true },
@@ -242,6 +249,22 @@ fun NotesHomeScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            AnimatedVisibility(visible = availableUpdate != null) {
+                availableUpdate?.let { release ->
+                    UpdateAvailableBanner(
+                        release = release,
+                        onDownload = {
+                            val apkUrl = release.assets.firstOrNull {
+                                it.name.endsWith(".apk", ignoreCase = true)
+                            }?.browserDownloadUrl ?: release.htmlUrl
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)))
+                        },
+                        onViewDetails = onOpenReleases,
+                        onDismiss = viewModel::dismissUpdateBanner,
+                    )
+                }
+            }
+
             when (val notesState = state.notesState) {
                 is UiState.Loading -> {
                     Box(
@@ -329,6 +352,7 @@ fun NotesHomeScreen(
 @Composable
 private fun WorkspaceHeader(
     isGridLayout: Boolean,
+    hasUpdateAvailable: Boolean,
     onToggleLayout: () -> Unit,
     onOpenReleases: () -> Unit,
     onOpenAccount: () -> Unit,
@@ -349,10 +373,20 @@ private fun WorkspaceHeader(
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
+            val badgeContainer = if (hasUpdateAvailable) {
+                MaterialTheme.colorScheme.tertiaryContainer
+            } else {
+                MaterialTheme.colorScheme.primaryContainer
+            }
+            val badgeContent = if (hasUpdateAvailable) {
+                MaterialTheme.colorScheme.onTertiaryContainer
+            } else {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            }
             Surface(
                 onClick = onOpenReleases,
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = badgeContainer,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                 modifier = Modifier.testTag("version_badge_button"),
             ) {
@@ -364,13 +398,17 @@ private fun WorkspaceHeader(
                     Icon(
                         imageVector = Icons.Outlined.NewReleases,
                         contentDescription = stringResource(R.string.cd_releases),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tint = badgeContent,
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = "v${BuildConfig.VERSION_NAME}",
+                        text = if (hasUpdateAvailable) {
+                            "v${BuildConfig.VERSION_NAME} • Update"
+                        } else {
+                            "v${BuildConfig.VERSION_NAME}"
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = badgeContent,
                     )
                 }
             }
@@ -749,6 +787,92 @@ private fun AccountAndSettingsSheet(
                     text = stringResource(R.string.sign_out),
                     color = MaterialTheme.colorScheme.error,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateAvailableBanner(
+    release: GitHubReleaseDto,
+    onDownload: () -> Unit,
+    onViewDetails: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .testTag("update_available_banner"),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = "Update ${release.tagName} available",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = "Dismiss update notice",
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = onDownload,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .height(40.dp)
+                        .testTag("banner_download_update_button"),
+                ) {
+                    Text(
+                        text = "Download APK",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                TextButton(
+                    onClick = onViewDetails,
+                    modifier = Modifier.height(40.dp),
+                ) {
+                    Text(
+                        text = "Release notes",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                }
             }
         }
     }

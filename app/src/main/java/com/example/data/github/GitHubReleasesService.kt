@@ -64,7 +64,22 @@ class GitHubReleaseRepository(
         }
     }
 
+    suspend fun fetchLatestAvailableUpdate(
+        repoSlug: String,
+        currentVersionName: String,
+    ): GitHubReleaseDto? {
+        return fetchReleases(repoSlug).getOrNull()?.let { releases ->
+            val latest = releases.firstOrNull { !it.prerelease } ?: releases.firstOrNull()
+            if (latest != null && isNewerVersion(latest.tagName, currentVersionName)) {
+                latest
+            } else {
+                null
+            }
+        }
+    }
+
     companion object {
+        const val DEFAULT_REPO_SLUG = "Creativesaiful2026/NoteCraft"
         private val SLUG_REGEX = Regex("^([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)$")
 
         fun normalizeSlug(input: String): Pair<String, String>? {
