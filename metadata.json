@@ -1,0 +1,6 @@
+{
+  "name": "NoteCraft",
+  "description": "A modern, cloud-synced Markdown and rich note-taking Android app structured for incremental GitHub releases.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

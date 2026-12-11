@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">NoteCraft</string>
+    <string name="tagline">Cloud-Synced Notes &amp; Release Studio</string>
+    <string name="auth_headline">Think clearly, release steadily.</string>
+    <string name="auth_subheadline">Capture Markdown notes, organize ideas with tags and color tints, and track your GitHub app releases in one quiet workspace.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="search_notes_hint">Search notes, tags, or Markdown...</string>
+    <string name="new_note">New Note</string>
+    <string name="empty_notes_title">Your notebook is open</string>
+    <string name="empty_notes_subtitle">Tap New Note to write your first Markdown note, pin important checklists, or log a GitHub release plan.</string>
+    <string name="empty_archive_title">Archive is empty</string>
+    <string name="empty_archive_subtitle">Notes you archive stay safely synced in the cloud and out of your main workspace.</string>
+    <string name="empty_search_title">No matching notes</string>
+    <string name="empty_search_subtitle">Try another keyword or clear your tag filter.</string>
+    <string name="releases_title">Releases &amp; GitHub</string>
+    <string name="sign_out">Sign out</string>
+    <string name="cd_auth_hero">Editorial notebook workspace illustration</string>
+    <string name="cd_empty_notes">Open notebook illustration</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_toggle_view">Switch layout view</string>
+    <string name="cd_releases">Open version and GitHub releases</string>
+    <string name="cd_account">Account options</string>
+    <string name="cd_pin_note">Pin or unpin note</string>
+    <string name="cd_archive_note">Archive or unarchive note</string>
+    <string name="cd_delete_note">Delete note</string>
+    <string name="cd_share_note">Share note as Markdown</string>
+    <string name="cd_toggle_preview">Toggle Markdown preview</string>
+    <string name="cd_color_picker">Choose note tint</string>
+</resources>

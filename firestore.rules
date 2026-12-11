@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all access unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidColorKey(colorKey) {
+      return colorKey is string && colorKey in ['PAPER', 'SAGE', 'AMBER', 'SKY', 'ROSE', 'LAVENDER'];
+    }
+
+    function isValidTags(tags) {
+      return tags is list &&
+             tags.size() <= 10 &&
+             (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 32));
+    }
+
+    function isValidNote(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string &&
+             data.title.size() <= 200 &&
+             data.content is string &&
+             data.content.size() <= 20000 &&
+             (data.title.size() > 0 || data.content.size() > 0) &&
+             isValidColorKey(data.colorKey) &&
+             data.pinned is bool &&
+             data.archived is bool &&
+             isValidTags(data.tags) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isEditNoteAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'title', 'content', 'colorKey', 'pinned', 'archived', 'tags', 'updatedAt'
+      ]);
+    }
+
+    function isTogglePinAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt']);
+    }
+
+    function isToggleArchiveAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['archived', 'pinned', 'updatedAt']);
+    }
+
+    match /users/{userId}/notes/{noteId} {
+      // Subcollection ownership is enforced by {userId} path wildcard
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(noteId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'content', 'colorKey',
+                         'pinned', 'archived', 'tags', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'content', 'colorKey',
+                         'pinned', 'archived', 'tags', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidNote(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       isValidNote(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isEditNoteAction() || isTogglePinAction() || isToggleArchiveAction());
+
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+  }
+}

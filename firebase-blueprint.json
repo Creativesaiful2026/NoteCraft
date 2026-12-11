@@ -1,0 +1,69 @@
+{
+  "entities": {
+    "Note": {
+      "title": "Note",
+      "description": "A user-owned cloud-synced note with optional tags, color tint, pin, and archive state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the note owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short note title (0 to 200 characters)."
+        },
+        "content": {
+          "type": "string",
+          "description": "Markdown-capable note body text (0 to 20000 characters)."
+        },
+        "colorKey": {
+          "type": "string",
+          "enum": ["PAPER", "SAGE", "AMBER", "SKY", "ROSE", "LAVENDER"],
+          "description": "Visual surface tint key for the note card."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the note is pinned to the top of the workspace."
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "Whether the note is moved to the archive."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 10 short category tags attached to the note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial note creation (clients submit FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of most recent note edit (clients submit FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "content",
+        "colorKey",
+        "pinned",
+        "archived",
+        "tags",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/notes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/Note"
+      },
+      "description": "Private user-scoped subcollection storing notes owned by userId."
+    }
+  }
+}
